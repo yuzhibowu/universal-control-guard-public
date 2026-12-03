@@ -1,0 +1,25 @@
+{
+  "reviewDate": "2026-10-02",
+  "timezone": "Asia/Shanghai",
+  "executionPolicy": "Reference implementations were downloaded to /private/tmp and read, never executed or incorporated into application source.",
+  "references": [
+    {
+      "repository": "https://github.com/rappdw/uc-force",
+      "revision": "fa417bb2cf68b60a10ff03d8a94d262b9d4a48f4",
+      "filesReviewed": ["README.md", "uc-force"],
+      "licenseObservation": "No LICENSE file visible in reviewed repository listing; research only."
+    },
+    {
+      "repository": "https://github.com/Jakevin/universal-control-restarter",
+      "revision": "c11f852c7e71e64ce06cb2836493153961d9c71e",
+      "filesReviewed": ["README.md", "scripts/universal-control-watchdog.zsh", "menubar/UniversalControlRestarter.swift"],
+      "licenseObservation": "README and repository identify MIT."
+    },
+    {
+      "repository": "https://github.com/ljzxzxl/universal-control-restarter",
+      "revision": "fd42b8baff3b987292f1a05ba2cfa7b60e0a8197",
+      "filesReviewed": ["README.md", "Sources/main.swift"],
+      "licenseObservation": "README and repository identify MIT."
+    }
+  ]
+}

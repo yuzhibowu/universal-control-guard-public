@@ -1,0 +1,25 @@
+{
+  "method": "Built-in image_gen",
+  "useCase": "logo-brand",
+  "prompt": "Use case: logo-brand. Asset type: native macOS application icon for a small Universal Control helper named 通用控制结界. Create one polished 1024×1024 square icon: a luminous protective barrier seal (结界) as a single bold circular emblem, with two clean interlocking arcs forming an enclosing ring and four small cardinal anchor marks. Center it on a deep midnight-indigo rounded-square macOS icon tile. Cyan and subtle violet accents, crisp readable silhouette, restrained soft glow, refined and calm, minimal geometric design. No lettering, Chinese text, numbers, desktop devices, extra objects, watermark, mockup or surrounding scene. Straight-on orthographic composition. Keep the emblem legible at 16 and 32 pixels. The rounded-square tile should occupy about 94% of the canvas, centered; preserve genuine transparency outside the tile and a subtle shadow. Output only the finished application icon.",
+  "transparentBackground": true,
+  "reference": "HEVC Alpha application icon ICNS size layers; not an image/style reference",
+  "icnsLayers": [
+    16,
+    32,
+    64,
+    128,
+    256,
+    512,
+    1024
+  ],
+  "generatedSourcePixels": [
+    1254,
+    1254
+  ],
+  "projectMasterPixels": [
+    1024,
+    1024
+  ],
+  "normalization": "Mechanical 1024px resampling for macOS icon packaging; original generated image retained"
+}

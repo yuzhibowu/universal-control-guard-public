@@ -1,0 +1,63 @@
+import Foundation
+
+@main enum AutomaticRecoveryChecks {
+    static let start = Date(timeIntervalSince1970: 10000)
+    static func date(_ t: Double) -> Date { start.addingTimeInterval(t) }
+    static func health(activity: Double? = nil, failure: Double? = nil, peer: String = "AAAAAAAA", missing: Bool = false, readable: Bool = true, disabled: Bool = false) -> Health {
+        let evidence = PeerConnectionEvidence(peer: peer, activityAt: activity.map(date), failureAt: failure.map(date))
+        return Health(pids: missing ? [] : [10], recentActivity: activity != nil && (failure == nil || activity! > failure!), explanation: "fixture",
+                      disabled: disabled, peers: activity == nil && failure == nil ? [] : [evidence], evidenceReadable: readable)
+    }
+    static func main() throws {
+        var p = AutomaticRecoveryPolicy()
+        precondition(p.evaluate(health(failure: 0), now: date(1)) == .none, "Unknown peer failure must not restart services")
+        precondition(p.evaluate(health(missing: true), now: date(12)) == .none, "Missing service without known target is insufficient")
+        _ = p.evaluate(health(activity: 20), now: date(21))
+        precondition(p.target == "AAAAAAAA")
+        for t in [30.0, 60, 120, 240] { precondition(p.evaluate(health(), now: date(t)) == .none, "Idle input is never disconnection") }
+        precondition(p.evaluate(health(failure: 250, peer: "BBBBBBBB"), now: date(251)) == .none, "Other peer failure cannot trigger recovery")
+        precondition(p.evaluate(health(failure: 252), now: date(253)) == .none)
+        precondition(p.evaluate(health(failure: 252), now: date(259)) == .none, "Brief loss must debounce")
+        precondition(p.evaluate(health(activity: 260, failure: 252), now: date(261)) == .none, "Spontaneous reconnection cancels pending repair")
+        _ = p.evaluate(health(failure: 270), now: date(271))
+        precondition(p.evaluate(health(failure: 270), now: date(280)) == .recover)
+        p.recoveryStarted(now: date(280), automatic: true)
+        p.recoveryFinished(now: date(300))
+        precondition(p.attempts == 1)
+        precondition(p.evaluate(health(failure: 299), now: date(301)) == .none, "Own service disconnect is ignored")
+        _ = p.evaluate(health(failure: 310), now: date(311))
+        precondition(p.evaluate(health(failure: 310), now: date(320)) == .none, "Automatic retry interval does not loop immediately")
+        _ = p.evaluate(health(), now: date(360))
+        precondition(p.evaluate(health(), now: date(369)) == .recover, "A confirmed failure is remembered after it ages out of the log window")
+        p.recoveryStarted(now: date(369), automatic: true); p.recoveryFinished(now: date(390))
+        _ = p.evaluate(health(failure: 451), now: date(452))
+        precondition(p.evaluate(health(failure: 451), now: date(461)) == .recover)
+        p.recoveryStarted(now: date(461), automatic: true); p.recoveryFinished(now: date(480))
+        _ = p.evaluate(health(failure: 541), now: date(542))
+        precondition(p.evaluate(health(failure: 541), now: date(551)) == .paused)
+        precondition(p.evaluate(health(failure: 541), now: date(552)) == .none, "Pause notice occurs once per outage")
+        var restored = try JSONDecoder().decode(AutomaticRecoveryPolicy.self, from: JSONEncoder().encode(p))
+        restored.suspend(now: date(553))
+        _ = restored.evaluate(health(failure: 570), now: date(571))
+        precondition(restored.evaluate(health(failure: 570), now: date(580)) == .none, "App restart must not reset retry budget or repeat pause notices")
+        _ = p.evaluate(health(activity: 600), now: date(601))
+        precondition(p.evaluate(health(), now: date(620)) == .none)
+        precondition(p.attempts == 3, "Brief successful crossing cannot reset retry budget")
+        _ = p.evaluate(health(), now: date(662))
+        precondition(p.attempts == 0, "Input recovery followed by stable observation rearms automatic retries")
+        p.suspend(now: date(670))
+        precondition(p.evaluate(health(failure: 669), now: date(680)) == .none, "Pre-sleep failure cannot trigger after wake")
+        _ = p.evaluate(health(failure: 687), now: date(688))
+        precondition(p.evaluate(health(failure: 687), now: date(698)) == .recover)
+        p.recoveryStarted(now: date(698), automatic: true); p.recoveryFinished(now: date(710))
+        _ = p.evaluate(health(missing: true), now: date(771))
+        precondition(p.evaluate(health(missing: true), now: date(780)) == .recover, "Confirmed missing service with known target can recover")
+        precondition(p.evaluate(health(missing: true, readable: false), now: date(781)) == .none, "Read error is not disconnection")
+        precondition(p.evaluate(health(failure: 782, disabled: true), now: date(783)) == .none, "Intentionally disabled UC is never restarted automatically")
+        precondition(p.evaluate(health(missing: true), now: date(8*86400)) == .none, "Stale target cannot trigger repairs indefinitely")
+        var fresh = AutomaticRecoveryPolicy()
+        _ = fresh.evaluate(health(activity: 10, failure: 11), now: date(12))
+        precondition(fresh.evaluate(health(activity: 10, failure: 11), now: date(21)) == .recover, "Success then real loss within one log read is detected")
+        print("Passed: known target, idle, peer isolation, debounce, spontaneous reconnect, own-disconnect suppression, bounded retries, persisted budget, stable rearm, wake boundary, missing service, unreadable logs, disabled setting and target expiry. No real services restarted.")
+    }
+}
